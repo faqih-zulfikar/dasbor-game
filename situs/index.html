@@ -65,7 +65,7 @@ const GAME=[
  {id:'or',n:'Office Rush',repo:'office-rush',s:'or',d:'office-rush/dasbor/'},
  {id:'fc',n:'PNS Fight Club',repo:'pns-fight-club',s:'fc',d:'pns-fight-club/dasbor/'},
  {id:'rp',n:'Running PNS',repo:'running-pns',s:'rp'},
- {id:'oj',n:'Ojol Rush',repo:'kota-plat-merah',jalur:'ojol-rush'},
+ {id:'oj',n:'Ojol Rush',repo:'kota-plat-merah',jalur:'ojol-rush',s:'oj'},
  {id:'km',n:'Kota Plat Merah',repo:'kota-plat-merah',kecuali:'oj'},
  {id:'pp',n:'Pulang-Pergi PNS',repo:'pulang-pergi'}];
 const CUKUP=10;/* jumlah pemain minimal supaya persentase layak dibaca */
@@ -123,9 +123,10 @@ function status(g){if(nyala[g.id]===false)return['bad','Bermasalah','Halaman gam
 const cap=s=>`<span class="st ${s[0]}"><span aria-hidden="true">${IK[s[0]]}</span>${s[1]}</span>`;
 function beda(a,b,sah){if(!sah)return'<small>belum ada pembanding</small>';if(b<CUKUP)return`<small>sebelumnya ${fmt(b)}</small>`;const c=Math.round((a-b)/b*100);return`<small class="${c>0?'up':c<0?'dn':''}">${c>0?'▲ +':c<0?'▼ ':''}${c}% dari ${fmt(b)}</small>`}
 
+const daftar=L=>new Intl.ListFormat('id').format(L.map(x=>x.g.n));
 function inti(){const S=GAME.map(g=>({g,s:status(g)})),b=S.filter(x=>x.s[0]==='bad'||x.s[0]==='warn').sort((p,q)=>BOBOT[p.s[0]]-BOBOT[q.s[0]]);
   if(b.length)return`Kerjakan lebih dulu: ${esc(b[0].g.n)}. ${esc(b[0].s[2])}.`;
-  const p=S.filter(x=>ada(x.g)),se=p.filter(x=>x.s[0]==='good');return se.length===p.length?'Semua game yang dipantau sehat. Tidak ada yang mendesak.':se.length?`${esc(se.map(x=>x.g.n).join(' dan '))} sehat. Data ${esc(p.filter(x=>x.s[0]!=='good').map(x=>x.g.n).join(' dan '))} belum cukup untuk dinilai.`:'Pemainnya masih terlalu sedikit untuk menilai. Perbanyak pemain dulu sebelum menyimpulkan apa pun.'}
+  const p=S.filter(x=>ada(x.g)),se=p.filter(x=>x.s[0]==='good');return se.length===p.length?'Semua game yang dipantau sehat. Tidak ada yang mendesak.':se.length?`${esc(daftar(se))} sehat. Data ${esc(daftar(p.filter(x=>x.s[0]!=='good')))} belum cukup untuk dinilai.`:'Pemainnya masih terlalu sedikit untuk menilai. Perbanyak pemain dulu sebelum menyimpulkan apa pun.'}
 function tabelGame(){return`<div class="scroll"><table class="gm"><thead><tr><th class="l">Game</th><th class="l">Status</th><th>Pemain</th><th>Mulai main</th><th>Kembali lagi</th><th class="l">Rilis terakhir</th></tr></thead><tbody>${[...GAME].sort((a,b)=>BOBOT[status(a)[0]]-BOBOT[status(b)[0]]||!!ada(b)-!!ada(a)).map(g=>{const s=status(g),r=rilis(g)[0],x=ada(g)&&stat(g),per=v=>x.k.buka?`${fmt(v)}<small>${pct(v,x.k.buka)}% pemain</small>`:'0';
   return`<tr><td class="l w"><a class="nm" href="${url(g)}">${g.n}</a>${g.d?`<small><a href="${GH+g.d}">Rincian</a></small>`:''}</td><td class="l w">${cap(s)}<small>${esc(s[2])}</small></td>${x?`<td data-l="Pemain">${fmt(x.k.buka)}${beda(x.k.buka,x.l.buka,x.sah)}</td><td data-l="Mulai main">${per(x.k.main)}</td><td data-l="Kembali lagi">${per(x.k.kembali)}</td>`:'<td data-l="Pemain">–</td><td data-l="Mulai main">–</td><td data-l="Kembali lagi">–</td>'}<td class="l w">${r?`${esc(r.c[0].j)}<small>${rel(r.b)}, versi ${r.c[0].h}</small>`:'<small>Riwayat GitHub belum terbaca</small>'}</td></tr>`}).join('')}</tbody></table></div>`}
 function corong(g){const{k}=stat(g),B=[['Membuka game','buka','--seq-250'],['Mulai main','main','--seq-400'],['Menyelesaikan','selesai','--seq-550'],['Kembali di hari lain','kembali','--seq-700']];
@@ -153,7 +154,7 @@ function gambar(){const P=GAME.filter(ada),x=data.lintas,buka=[...app.querySelec
   <section class="card"><h2>Pindah antar-game</h2><p class="sub" style="margin:4px 0 0">Dari Office Rush, <b>${fmt(x.ke_fc)}</b> pemain membuka Fight Club dan <b>${fmt(x.ke_rp)}</b> pemain membuka Running PNS. Fight Club mencatat <b>${fmt(x.fc_dari_or)}</b> pemain yang datang lewat Office Rush${x.rp_dari_or==null?'':`, dan Running PNS <b>${fmt(x.rp_dari_or)}</b>`}.</p></section>
   <section class="c2" aria-label="Pemain per hari">${P.map(grafik).join('')}</section>
   <section class="card"><h2>Dampak rilis</h2><p class="sub">Jumlah pemain sesudah rilis (paling lama 7 hari) dibanding jangka waktu sama panjang sebelumnya. Naik atau turun belum tentu karena rilisnya: hari libur dan promosi juga berpengaruh.</p>${dampak()}</section>
-  ${data.galat?`<section class="card"><h2>Galat program</h2><p class="sub">Kesalahan yang terjadi di perangkat pemain. Baru dicatat oleh Running PNS.</p>${daftarGalat()}</section>`:''}
+  ${data.galat?`<section class="card"><h2>Galat program</h2><p class="sub">Kesalahan yang terjadi di perangkat pemain. Dicatat oleh Running PNS dan Ojol Rush; Office Rush dan Fight Club belum mencatatnya.</p>${daftarGalat()}</section>`:''}
   <section class="card"><h2>Cara membaca</h2><ul class="cat"><li>Satu pemain adalah satu browser di satu perangkat. Orang yang bermain di HP dan laptop terhitung dua, dan perangkat Anda sendiri ikut terhitung.</li><li>Pemain yang mematikan statistik, dan permainan di dalam artifact Claude, tidak tercatat.</li><li>Persentase baru dinilai kalau pemainnya minimal ${CUKUP}.</li><li>Perlu dicek berarti pemain turun 30% atau lebih, kurang dari separuh pembuka mulai main, 30% lebih sambungan online gagal, atau galat dialami minimal 3 pemain dan 10% dari seluruh pemain.</li></ul></section>`;
   app.querySelectorAll('details').forEach((d,i)=>d.open=!!buka[i])}
 addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-r.width-8))+'px';tip.style.top=Math.max(8,e.clientY-r.height-12)+'px'});
