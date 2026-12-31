@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Dasbor Game</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--surface-1:#fff;--line:#e3e5e8;--grid:#eceef1;--text-primary:#191919;--text-secondary:#5f6368;--series-1:#257de0;--seq-250:#84b9f3;--seq-400:#338ced;--seq-550:#1b64be;--seq-700:#0e3d7e;--good:#1f7a3a;--warn:#8a5a00;--bad:#b3261e;--good-bg:#e4f4e9;--warn-bg:#fdf0d0;--bad-bg:#fbe4e2;--shadow:0 1px 2px rgba(0,0,0,.06),0 1px 8px rgba(0,0,0,.04)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111214;--surface-1:#191919;--line:#2c2d30;--grid:#26272a;--text-primary:#efefef;--text-secondary:#a3a3a3;--series-1:#338ced;--seq-250:#1b64be;--seq-400:#338ced;--seq-550:#6aabf1;--seq-700:#b6d5f8;--good:#5fd38a;--warn:#f0bd4f;--bad:#ff8a80;--good-bg:#17301f;--warn-bg:#352a10;--bad-bg:#3a1c1a;--shadow:none}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--seq-550)}
+header{position:sticky;top:0;z-index:5;background:var(--surface-1);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 20px}
+h1{font-size:17px;margin:0}
+.rng{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.rng button{font:inherit;border:0;background:none;color:var(--text-primary);padding:7px 14px;min-height:36px;cursor:pointer}
+.rng button[aria-pressed="true"]{background:var(--seq-550);color:var(--surface-1);font-weight:600}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--seq-250);outline-offset:1px}
+.upd{color:var(--text-secondary);font-size:12.5px}
+.btn{font:inherit;border:1px solid var(--line);background:var(--surface-1);color:var(--text-primary);border-radius:10px;padding:7px 12px;min-height:36px;cursor:pointer}
+main{max-width:1200px;margin:0 auto;padding:18px 20px 48px;display:grid;gap:16px}
+.c2{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 2px;font-size:16px}.card h3{margin:0 0 8px;font-size:14px}
+.sub{margin:0 0 12px;color:var(--text-secondary);font-size:13px;max-width:80ch}
+.inti{font-size:20px;font-weight:650;line-height:1.35;margin:0;text-wrap:balance}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--text-secondary);font-weight:600;font-size:12.5px;white-space:nowrap}
+.l{text-align:left}td small,.kc{color:var(--text-secondary);font-size:12.5px}
+td small{display:block}.nm{font-weight:650}
+.st{display:inline-flex;gap:6px;align-items:center;border-radius:20px;padding:1px 10px 1px 8px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--grid);color:var(--text-secondary)}
+.st.good{background:var(--good-bg);color:var(--good)}.st.warn{background:var(--warn-bg);color:var(--warn)}.st.bad{background:var(--bad-bg);color:var(--bad)}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(110px,34%) 1fr 84px;gap:10px;align-items:center;font-size:13.5px}
+.bar .t{height:14px;border-radius:0 4px 4px 0;min-width:2px}.bar .n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.bar .n small{font-weight:400;color:var(--text-secondary)}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--text-secondary);font-size:11.5px}
+details{margin-top:10px;font-size:13px}summary{cursor:pointer;color:var(--text-secondary)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--text-primary);color:var(--surface-1);border-radius:8px;padding:6px 10px;font-size:12.5px;max-width:280px}#tip[hidden]{display:none}
+.login{max-width:420px;margin:12vh auto;display:grid;gap:10px;width:100%}
+.login input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-1);color:var(--text-primary);min-height:44px}
+.err{color:var(--bad);font-weight:600;margin:0}.empty{color:var(--text-secondary);margin:6px 0}
+ul.cat{margin:0;padding-left:18px;color:var(--text-secondary);font-size:13px;max-width:90ch}
+@media(max-width:820px){.c2{grid-template-columns:1fr}}
+@media(max-width:640px){header{padding:10px 12px}.rng{margin-left:0;order:3;width:100%}.rng button{flex:1;padding:7px 4px}main{padding:12px}.card{padding:14px}
+ table.gm,table.gm tbody{display:block}table.gm thead{display:none}table.gm tr{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line)}table.gm tr:last-child{border:0}
+ table.gm td{border:0;padding:2px 0;text-align:left}table.gm td.w{grid-column:1/-1}table.gm td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--text-secondary)}}
+</style>
+</head>
+<body>
+<header><h1>Dasbor Game</h1><div class="rng" role="group" aria-label="Rentang waktu" id="rng"></div><span class="upd" id="upd" role="status"></span><button class="btn" id="out" hidden>Keluar</button></header>
+<main id="app"><p class="empty">Memuat…</p></main>
+<div id="tip" hidden></div>
+<script>
+'use strict';
+const SB={url:'https://tgykhqvymgabzwfpfhsi.supabase.co',key:'sb_publishable_nD-dFjO47XaCkl6EMNEk2w_kqO2wT2K'};
+/* Kunci dan tempat simpannya sama dengan dasbor Office Rush dan Fight Club: masuk sekali, ketiganya terbuka. */
+const KUNCI='officeRush.dasbor',KH='dasborGame.hari',KG='dasborGame.git',GH='https://faqih-zulfikar.github.io/',API='https://api.github.com/repos/faqih-zulfikar/';
+/* s = kode statistik di or_terpadu. Game tanpa s belum mengirim statistik (Tahap 2). */
+const GAME=[
+ {id:'or',n:'Office Rush',repo:'office-rush',s:'or',d:'office-rush/dasbor/'},
+ {id:'fc',n:'PNS Fight Club',repo:'pns-fight-club',s:'fc',d:'pns-fight-club/dasbor/'},
+ {id:'rp',n:'Running PNS',repo:'running-pns'},
+ {id:'oj',n:'Ojol Rush',repo:'kota-plat-merah',jalur:'ojol-rush'},
+ {id:'km',n:'Kota Plat Merah',repo:'kota-plat-merah',kecuali:'oj'},
+ {id:'pp',n:'Pulang-Pergi PNS',repo:'pulang-pergi'}];
+const CUKUP=10;/* jumlah pemain minimal supaya persentase layak dibaca */
+const RNG=[[7,'7 hari'],[28,'28 hari'],[90,'90 hari']];
+let hari=+(localStorage.getItem(KH)||28),kunci=localStorage.getItem(KUNCI)||'',data=null,git={},tmr=null,urut=0;
+const $=s=>document.querySelector(s),app=$('#app'),tip=$('#tip');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('id-ID'),fmt=n=>nf.format(Math.round(n||0)),pct=(a,b)=>b?Math.round(a/b*100):0;
+const wib=w=>new Date(w).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),tgl=t=>new Date(t+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+const rel=w=>{const h=Math.round((new Date(wib(Date.now()))-new Date(wib(w)))/864e5);return h<=0?'hari ini':h===1?'kemarin':h+' hari lalu'};
+const url=g=>GH+(g.repo+'/')+(g.jalur?g.jalur+'/':'');
+
+$('#rng').innerHTML=RNG.map(([h,l])=>`<button data-h="${h}" aria-pressed="${h===hari}">${l}</button>`).join('');
+$('#rng').onclick=e=>{const b=e.target.closest('button');if(!b)return;hari=+b.dataset.h;localStorage.setItem(KH,hari);for(const x of $('#rng').children)x.setAttribute('aria-pressed',x===b);if(kunci)muat()};
+$('#out').onclick=()=>{localStorage.removeItem(KUNCI);kunci='';data=null;login()};
+function login(msg){clearTimeout(tmr);urut++;$('#out').hidden=true;$('#upd').textContent='';
+  app.innerHTML=`<form class="card login" id="lf"><h2>Masuk dasbor</h2><p class="sub">Kuncinya sama dengan dasbor Office Rush dan Fight Club, dan hanya disimpan di browser ini.</p><label for="kk">Kunci dasbor</label><input id="kk" type="password" autocomplete="current-password" required>${msg?`<p class="err" role="alert">${esc(msg)}</p>`:''}<button class="btn">Masuk</button></form>`;
+  $('#kk').focus();$('#lf').onsubmit=e=>{e.preventDefault();kunci=$('#kk').value.trim();localStorage.setItem(KUNCI,kunci);muat()}}
+
+/* Riwayat commit publik dari GitHub, disimpan 15 menit karena GitHub membatasi 60 permintaan per jam per jaringan. */
+async function muatGit(){let s={};try{s=JSON.parse(localStorage.getItem(KG))||{}}catch{}
+  await Promise.all(GAME.map(async g=>{const c=s[g.id];if(c&&Date.now()-c.w<9e5)return;
+    try{const r=await fetch(`${API}${g.repo}/commits?per_page=60${g.jalur?'&path='+g.jalur:''}`);if(!r.ok)throw 0;s[g.id]={w:Date.now(),c:(await r.json()).map(x=>({h:x.sha.slice(0,7),t:x.commit.committer.date,j:x.commit.message.split('\n')[0]}))}}catch{if(c)c.lama=1}}));
+  try{localStorage.setItem(KG,JSON.stringify(s))}catch{}
+  git={};for(const g of GAME){let c=s[g.id]&&s[g.id].c;if(!c)continue;if(g.kecuali&&s[g.kecuali]){const x=new Set(s[g.kecuali].c.map(q=>q.h));c=c.filter(q=>!x.has(q.h))}git[g.id]=c}}
+/* satu hari (WIB) = satu rilis; petarung baru dikenali dari judul commit "Tambah petarung X" */
+function rilis(g){const m=new Map();for(const c of git[g.id]||[]){const t=wib(c.t);if(!m.has(t))m.set(t,[]);m.get(t).push(c)}
+  return[...m].map(([t,c])=>{const p=c.map(x=>/^Tambah petarung (\w+)/.exec(x.j)).find(Boolean);return{i:g.id+t,g,t,c,a:c.at(-1).t,b:c[0].t,k:p?p[1].toLowerCase():null,kn:p?p[1]:null}})}
+const nyala={};
+async function cekSitus(){await Promise.all(GAME.map(async g=>{try{const s=new URL(url(g)).origin===location.origin,r=await fetch(url(g),{method:s?'HEAD':'GET',mode:s?'same-origin':'no-cors',cache:'no-store'});nyala[g.id]=s?r.ok:true}catch{nyala[g.id]=false}}))}
+
+async function muat(){if(!kunci)return login();clearTimeout(tmr);const no=++urut;$('#upd').textContent='Memperbarui…';
+  try{await Promise.all([muatGit(),cekSitus()]);
+    const R=GAME.filter(g=>g.s).flatMap(g=>rilis(g).slice(0,15).map(r=>({i:r.i,g:g.s,a:r.a,b:r.b,k:r.k})));
+    const r=await fetch(SB.url+'/rest/v1/rpc/or_terpadu',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_kunci:kunci,p_hari:hari,p_rilis:R})}),j=await r.json().catch(()=>null);
+    if(no!==urut)return;
+    if(!r.ok){const m=j&&j.message||'';if(/Kunci dasbor salah/.test(m)){localStorage.removeItem(KUNCI);kunci='';return login('Kunci salah. Coba lagi.')}throw new Error(r.status===404?'Fungsi statistik terpadu belum dipasang di database.':m||'Server menjawab '+r.status)}
+    data=j;$('#out').hidden=false;gambar();$('#upd').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
+  catch(e){if(no!==urut)return;const m=e instanceof TypeError?'Tidak bisa menghubungi server. Periksa koneksi internet.':e.message;if(data)$('#upd').textContent='Gagal memperbarui: '+m;else{$('#upd').textContent='';app.innerHTML=`<div class="card"><h2>Data belum bisa dimuat</h2><p class="err" role="alert">${esc(m)}</p><p><button class="btn" id="ul">Coba lagi</button></p></div>`;$('#ul').onclick=muat}}
+  tmr=setTimeout(function u(){document.hidden?tmr=setTimeout(u,6e4):muat()},3e5)}
+
+const N0={buka:0,main:0,selesai:0,kembali:0,baru:0,laga:0,gagal:0,sambung:0};
+/* pembanding hanya sah bila data sudah ada sejak awal periode sebelumnya */
+function stat(g){const x=data.game[g.s],k=x.kini||N0,l=x.lalu||N0,a0=new Date(data.sejak+'T00:00+07:00')-hari*864e5,sah=!!x.data_sejak&&new Date(x.data_sejak)<=a0+864e5;return{x,k,l,sah}}
+const IK={good:'●',warn:'▲',bad:'■',mute:'○'},BOBOT={bad:0,warn:1,good:2,mute:3};
+function status(g){if(nyala[g.id]===false)return['bad','Bermasalah','Halaman game tidak bisa dibuka'];if(!g.s)return['mute','Belum dipantau','Statistik pemain belum dipasang'];
+  const{k,l,sah}=stat(g),co=k.gagal+k.sambung;if(co>=5&&k.gagal/co>=.3)return['warn','Perlu dicek',`${fmt(k.gagal)} dari ${fmt(co)} catatan sambungan online gagal`];
+  if(k.buka<CUKUP)return['mute','Data belum cukup',`Baru ${fmt(k.buka)} pemain, minimal ${CUKUP}`];
+  if(sah&&l.buka>=CUKUP&&k.buka<=l.buka*.7)return['warn','Perlu dicek',`Pemain turun ${100-pct(k.buka,l.buka)}%`];
+  if(k.main<k.buka*.5)return['warn','Perlu dicek',`Hanya ${pct(k.main,k.buka)}% yang mulai main`];
+  return['good','Sehat',`${pct(k.main,k.buka)}% pembuka mulai main`]}
+const cap=s=>`<span class="st ${s[0]}"><span aria-hidden="true">${IK[s[0]]}</span>${s[1]}</span>`;
+function beda(a,b,sah){if(!sah)return'<small>belum ada pembanding</small>';if(b<CUKUP)return`<small>sebelumnya ${fmt(b)}</small>`;const c=Math.round((a-b)/b*100);return`<small class="${c>0?'up':c<0?'dn':''}">${c>0?'▲ +':c<0?'▼ ':''}${c}% dari ${fmt(b)}</small>`}
+
+function inti(){const S=GAME.map(g=>({g,s:status(g)})),b=S.filter(x=>x.s[0]==='bad'||x.s[0]==='warn').sort((p,q)=>BOBOT[p.s[0]]-BOBOT[q.s[0]]);
+  if(b.length)return`Kerjakan lebih dulu: ${esc(b[0].g.n)}. ${esc(b[0].s[2])}.`;
+  const p=S.filter(x=>x.g.s),se=p.filter(x=>x.s[0]==='good');return se.length===p.length?'Semua game yang dipantau sehat. Tidak ada yang mendesak.':se.length?`${esc(se.map(x=>x.g.n).join(' dan '))} sehat. Data ${esc(p.filter(x=>x.s[0]!=='good').map(x=>x.g.n).join(' dan '))} belum cukup untuk dinilai.`:'Pemainnya masih terlalu sedikit untuk menilai. Perbanyak pemain dulu sebelum menyimpulkan apa pun.'}
+function tabelGame(){return`<div class="scroll"><table class="gm"><thead><tr><th class="l">Game</th><th class="l">Status</th><th>Pemain</th><th>Mulai main</th><th>Kembali lagi</th><th class="l">Rilis terakhir</th></tr></thead><tbody>${[...GAME].sort((a,b)=>BOBOT[status(a)[0]]-BOBOT[status(b)[0]]||!!b.s-!!a.s).map(g=>{const s=status(g),r=rilis(g)[0],x=g.s&&stat(g),per=v=>x.k.buka?`${fmt(v)}<small>${pct(v,x.k.buka)}% pemain</small>`:'0';
+  return`<tr><td class="l w"><a class="nm" href="${url(g)}">${g.n}</a>${g.d?`<small><a href="${GH+g.d}">Rincian</a></small>`:''}</td><td class="l w">${cap(s)}<small>${esc(s[2])}</small></td>${x?`<td data-l="Pemain">${fmt(x.k.buka)}${beda(x.k.buka,x.l.buka,x.sah)}</td><td data-l="Mulai main">${per(x.k.main)}</td><td data-l="Kembali lagi">${per(x.k.kembali)}</td>`:'<td data-l="Pemain">–</td><td data-l="Mulai main">–</td><td data-l="Kembali lagi">–</td>'}<td class="l w">${r?`${esc(r.c[0].j)}<small>${rel(r.b)}, versi ${r.c[0].h}</small>`:'<small>Riwayat GitHub belum terbaca</small>'}</td></tr>`}).join('')}</tbody></table></div>`}
+function corong(g){const{k}=stat(g),B=[['Membuka game','buka','--seq-250'],['Mulai main','main','--seq-400'],['Menyelesaikan','selesai','--seq-550'],['Kembali di hari lain','kembali','--seq-700']];
+  return`<div class="card"><h3>${g.n}</h3>${k.buka?`<div class="bars">${B.map(([l,f,c])=>`<div class="bar"><span>${l}</span><div class="t" style="width:${k[f]/k.buka*100}%;background:var(${c})"></div><span class="n">${fmt(k[f])} <small>${pct(k[f],k.buka)}%</small></span></div>`).join('')}</div><p class="sub" style="margin:12px 0 0">${fmt(k.baru)} dari ${fmt(k.buka)} adalah pemain baru. Total sepanjang waktu ${fmt(data.game[g.s].total)}.${k.buka<CUKUP?' Pemainnya masih sedikit, jangan simpulkan dari persennya.':''}</p>`:'<p class="empty">Belum ada pemain di rentang ini.</p>'}</div>`}
+function grafik(g){const mulaiData=data.game[g.s].data_sejak?wib(data.game[g.s].data_sejak):'9999',H=data.game[g.s].harian,R=new Map(rilis(g).map(r=>[r.t,r])),W=560,T=22,B=24,L=30,Z=190,n=H.length,mx=Math.max(4,...H.map(h=>h.n)),st=Math.ceil(mx/4),top=st*4,x=i=>L+(n<2?0:i*(W-L-10)/(n-1)),y=v=>T+(Z-T-B)*(1-v/top);let s='';
+  for(let v=0;v<=top;v+=st)s+=`<line x1="${L}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  H.forEach((h,i)=>{if(R.has(h.t))s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${T-6}" y2="${Z-B}" stroke="var(--text-secondary)" stroke-dasharray="2 3" stroke-opacity=".7"/><path d="M${x(i)-4},${T-14}h8l-4,7z" fill="var(--text-secondary)"/>`});
+  const lb=Math.ceil(n/6);H.forEach((h,i)=>{if(i===n-1||(i%lb===0&&n-1-i>=lb*.6))s+=`<text x="${x(i)}" y="${Z-6}" text-anchor="${i===n-1?'end':'middle'}">${tgl(h.t)}</text>`});
+  const D=H.map((h,i)=>h.t<mulaiData?'':x(i).toFixed(1)+','+y(h.n).toFixed(1)).filter(Boolean);if(D.length)s+=`<path d="M${D.join('L')}${D.length<2?'h.1':''}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const w=(W-L-10)/Math.max(1,n-1);H.forEach((h,i)=>{const r=R.get(h.t);s+=`<rect x="${x(i)-w/2}" y="0" width="${w}" height="${Z-B}" fill="transparent" data-tip="${esc(tgl(h.t)+': '+(h.t<mulaiData?'statistik belum dipasang':h.n+' pemain, '+h.main+' mulai main')+(r?'. Rilis: '+r.c[0].j+(r.c.length>1?' (+'+(r.c.length-1)+' lainnya)':''):''))}"/>`});
+  return`<div class="card"><h3>${g.n}: pemain per hari</h3><svg viewBox="0 0 ${W} ${Z}" role="img" aria-label="Pemain ${g.n} per hari, dengan tanda pada hari rilis">${s}</svg><details><summary>Lihat sebagai tabel</summary><div class="scroll"><table><thead><tr><th class="l">Tanggal</th><th>Pemain</th><th>Mulai main</th><th class="l">Rilis</th></tr></thead><tbody>${[...H].reverse().map(h=>`<tr><td class="l">${tgl(h.t)}</td><td>${h.t<mulaiData?'–':fmt(h.n)}</td><td>${h.t<mulaiData?'–':fmt(h.main)}</td><td class="l">${R.has(h.t)?esc(R.get(h.t).c.map(c=>c.j).join('; ')):''}</td></tr>`).join('')}</tbody></table></div></details></div>`}
+const jendela=j=>j<48?j+' jam':Math.round(j/24)+' hari';
+function dampak(){const D=new Map(data.rilis.map(r=>[r.i,r])),L=GAME.filter(g=>g.s).flatMap(rilis).filter(r=>D.has(r.i)).sort((a,b)=>b.b<a.b?-1:1).slice(0,12);
+  if(!L.length)return'<p class="empty">Riwayat rilis dari GitHub belum terbaca. Coba lagi beberapa menit lagi.</p>';
+  return`<div class="scroll"><table class="gm"><thead><tr><th class="l">Rilis</th><th>Pemain sebelum</th><th>Pemain sesudah</th><th class="l">Penilaian</th></tr></thead><tbody>${L.map(r=>{const d=D.get(r.i),a=d.sebelum.pemain,b=d.sesudah.pemain;let s,k;
+    if(d.jam<24)[s,k]=[['mute','Terlalu dini'],'Belum genap sehari'];else if(!d.ada_banding)[s,k]=[['mute','Tanpa pembanding'],'Statistik belum lama dipasang'];else if(a<CUKUP||b<CUKUP&&a<CUKUP*2)[s,k]=[['mute','Data belum cukup'],'Pemainnya masih sedikit'];
+    else{const c=Math.round((b-a)/a*100);[s,k]=[c>=20?['good','Naik']:c<=-20?['warn','Turun']:['mute','Kurang lebih sama'],(c>0?'+':'')+c+'% pemain']}
+    return`<tr><td class="l w">${esc(r.c[0].j)}${r.c.length>1?` <span class="kc">(+${r.c.length-1} perubahan lain)</span>`:''}<small>${r.g.n}, ${tgl(r.t)}${r.k&&d.dari!=null?`. ${esc(r.kn)} dipakai ${fmt(d.pilih)} dari ${fmt(d.dari)} pemain sejak rilis`:''}</small></td><td data-l="Sebelum">${d.ada_banding?fmt(a):'–'}</td><td data-l="Sesudah">${fmt(b)}<small>dalam ${jendela(d.jam)}</small></td><td class="l w">${cap(s)}<small>${k}</small></td></tr>`}).join('')}</tbody></table></div>`}
+function gambar(){const P=GAME.filter(g=>g.s),x=data.lintas,buka=[...app.querySelectorAll('details')].map(d=>d.open);
+  app.innerHTML=`<section class="card"><p class="inti">${inti()}</p></section>
+  <section class="card"><h2>Semua game</h2><p class="sub">${hari} hari terakhir, dibandingkan dengan ${hari} hari sebelumnya.</p>${tabelGame()}</section>
+  <section class="c2" aria-label="Perjalanan pemain">${P.map(corong).join('')}</section>
+  <section class="card"><h2>Pindah antar-game</h2><p class="sub" style="margin:4px 0 0">Dari Office Rush, <b>${fmt(x.ke_fc)}</b> pemain membuka Fight Club dan <b>${fmt(x.ke_rp)}</b> pemain membuka Running PNS. Fight Club mencatat <b>${fmt(x.fc_dari_or)}</b> pemain yang datang lewat Office Rush.</p></section>
+  <section class="c2" aria-label="Pemain per hari">${P.map(grafik).join('')}</section>
+  <section class="card"><h2>Dampak rilis</h2><p class="sub">Jumlah pemain sesudah rilis (paling lama 7 hari) dibanding jangka waktu sama panjang sebelumnya. Naik atau turun belum tentu karena rilisnya: hari libur dan promosi juga berpengaruh.</p>${dampak()}</section>
+  <section class="card"><h2>Cara membaca</h2><ul class="cat"><li>Satu pemain adalah satu browser di satu perangkat. Orang yang bermain di HP dan laptop terhitung dua, dan perangkat Anda sendiri ikut terhitung.</li><li>Pemain yang mematikan statistik, dan permainan di dalam artifact Claude, tidak tercatat.</li><li>Persentase baru dinilai kalau pemainnya minimal ${CUKUP}.</li><li>Perlu dicek berarti pemain turun 30% atau lebih, kurang dari separuh pembuka mulai main, atau 30% lebih sambungan online gagal.</li></ul></section>`;
+  app.querySelectorAll('details').forEach((d,i)=>d.open=!!buka[i])}
+addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-r.width-8))+'px';tip.style.top=Math.max(8,e.clientY-r.height-12)+'px'});
+muat();
+</script>
+</body>
+</html>
