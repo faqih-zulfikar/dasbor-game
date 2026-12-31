@@ -64,7 +64,7 @@ const KUNCI='officeRush.dasbor',KH='dasborGame.hari',KG='dasborGame.git',GH='htt
 const GAME=[
  {id:'or',n:'Office Rush',repo:'office-rush',s:'or',d:'office-rush/dasbor/'},
  {id:'fc',n:'PNS Fight Club',repo:'pns-fight-club',s:'fc',d:'pns-fight-club/dasbor/'},
- {id:'rp',n:'Running PNS',repo:'running-pns'},
+ {id:'rp',n:'Running PNS',repo:'running-pns',s:'rp'},
  {id:'oj',n:'Ojol Rush',repo:'kota-plat-merah',jalur:'ojol-rush'},
  {id:'km',n:'Kota Plat Merah',repo:'kota-plat-merah',kecuali:'oj'},
  {id:'pp',n:'Pulang-Pergi PNS',repo:'pulang-pergi'}];
@@ -99,7 +99,7 @@ async function cekSitus(){await Promise.all(GAME.map(async g=>{try{const s=new U
 
 async function muat(){if(!kunci)return login();clearTimeout(tmr);const no=++urut;$('#upd').textContent='Memperbarui…';
   try{await Promise.all([muatGit(),cekSitus()]);
-    const R=GAME.filter(g=>g.s).flatMap(g=>rilis(g).slice(0,15).map(r=>({i:r.i,g:g.s,a:r.a,b:r.b,k:r.k})));
+    const R=GAME.filter(g=>g.s).flatMap(rilis).sort((a,b)=>b.b<a.b?-1:1).slice(0,24).map(r=>({i:r.i,g:r.g.s,a:r.a,b:r.b,k:r.k}));/* server menerima paling banyak 40 */
     const r=await fetch(SB.url+'/rest/v1/rpc/or_terpadu',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_kunci:kunci,p_hari:hari,p_rilis:R})}),j=await r.json().catch(()=>null);
     if(no!==urut)return;
     if(!r.ok){const m=j&&j.message||'';if(/Kunci dasbor salah/.test(m)){localStorage.removeItem(KUNCI);kunci='';return login('Kunci salah. Coba lagi.')}throw new Error(r.status===404?'Fungsi statistik terpadu belum dipasang di database.':m||'Server menjawab '+r.status)}
@@ -107,12 +107,15 @@ async function muat(){if(!kunci)return login();clearTimeout(tmr);const no=++urut
   catch(e){if(no!==urut)return;const m=e instanceof TypeError?'Tidak bisa menghubungi server. Periksa koneksi internet.':e.message;if(data)$('#upd').textContent='Gagal memperbarui: '+m;else{$('#upd').textContent='';app.innerHTML=`<div class="card"><h2>Data belum bisa dimuat</h2><p class="err" role="alert">${esc(m)}</p><p><button class="btn" id="ul">Coba lagi</button></p></div>`;$('#ul').onclick=muat}}
   tmr=setTimeout(function u(){document.hidden?tmr=setTimeout(u,6e4):muat()},3e5)}
 
+/* game yang statistiknya sudah dibaca database */
+const ada=g=>g.s&&data.game[g.s],galat=g=>g.s&&data.galat&&data.galat[g.s];
 const N0={buka:0,main:0,selesai:0,kembali:0,baru:0,laga:0,gagal:0,sambung:0};
 /* pembanding hanya sah bila data sudah ada sejak awal periode sebelumnya */
 function stat(g){const x=data.game[g.s],k=x.kini||N0,l=x.lalu||N0,a0=new Date(data.sejak+'T00:00+07:00')-hari*864e5,sah=!!x.data_sejak&&new Date(x.data_sejak)<=a0+864e5;return{x,k,l,sah}}
 const IK={good:'●',warn:'▲',bad:'■',mute:'○'},BOBOT={bad:0,warn:1,good:2,mute:3};
-function status(g){if(nyala[g.id]===false)return['bad','Bermasalah','Halaman game tidak bisa dibuka'];if(!g.s)return['mute','Belum dipantau','Statistik pemain belum dipasang'];
+function status(g){if(nyala[g.id]===false)return['bad','Bermasalah','Halaman game tidak bisa dibuka'];if(!ada(g))return['mute','Belum dipantau','Statistik pemain belum dipasang'];
   const{k,l,sah}=stat(g),co=k.gagal+k.sambung;if(co>=5&&k.gagal/co>=.3)return['warn','Perlu dicek',`${fmt(k.gagal)} dari ${fmt(co)} catatan sambungan online gagal`];
+  const e=galat(g);if(e&&e.pemain>=3&&e.pemain>=k.buka*.1)return['warn','Perlu dicek',`${fmt(e.pemain)} dari ${fmt(k.buka)} pemain mengalami galat`];
   if(k.buka<CUKUP)return['mute','Data belum cukup',`Baru ${fmt(k.buka)} pemain, minimal ${CUKUP}`];
   if(sah&&l.buka>=CUKUP&&k.buka<=l.buka*.7)return['warn','Perlu dicek',`Pemain turun ${100-pct(k.buka,l.buka)}%`];
   if(k.main<k.buka*.5)return['warn','Perlu dicek',`Hanya ${pct(k.main,k.buka)}% yang mulai main`];
@@ -122,8 +125,8 @@ function beda(a,b,sah){if(!sah)return'<small>belum ada pembanding</small>';if(b<
 
 function inti(){const S=GAME.map(g=>({g,s:status(g)})),b=S.filter(x=>x.s[0]==='bad'||x.s[0]==='warn').sort((p,q)=>BOBOT[p.s[0]]-BOBOT[q.s[0]]);
   if(b.length)return`Kerjakan lebih dulu: ${esc(b[0].g.n)}. ${esc(b[0].s[2])}.`;
-  const p=S.filter(x=>x.g.s),se=p.filter(x=>x.s[0]==='good');return se.length===p.length?'Semua game yang dipantau sehat. Tidak ada yang mendesak.':se.length?`${esc(se.map(x=>x.g.n).join(' dan '))} sehat. Data ${esc(p.filter(x=>x.s[0]!=='good').map(x=>x.g.n).join(' dan '))} belum cukup untuk dinilai.`:'Pemainnya masih terlalu sedikit untuk menilai. Perbanyak pemain dulu sebelum menyimpulkan apa pun.'}
-function tabelGame(){return`<div class="scroll"><table class="gm"><thead><tr><th class="l">Game</th><th class="l">Status</th><th>Pemain</th><th>Mulai main</th><th>Kembali lagi</th><th class="l">Rilis terakhir</th></tr></thead><tbody>${[...GAME].sort((a,b)=>BOBOT[status(a)[0]]-BOBOT[status(b)[0]]||!!b.s-!!a.s).map(g=>{const s=status(g),r=rilis(g)[0],x=g.s&&stat(g),per=v=>x.k.buka?`${fmt(v)}<small>${pct(v,x.k.buka)}% pemain</small>`:'0';
+  const p=S.filter(x=>ada(x.g)),se=p.filter(x=>x.s[0]==='good');return se.length===p.length?'Semua game yang dipantau sehat. Tidak ada yang mendesak.':se.length?`${esc(se.map(x=>x.g.n).join(' dan '))} sehat. Data ${esc(p.filter(x=>x.s[0]!=='good').map(x=>x.g.n).join(' dan '))} belum cukup untuk dinilai.`:'Pemainnya masih terlalu sedikit untuk menilai. Perbanyak pemain dulu sebelum menyimpulkan apa pun.'}
+function tabelGame(){return`<div class="scroll"><table class="gm"><thead><tr><th class="l">Game</th><th class="l">Status</th><th>Pemain</th><th>Mulai main</th><th>Kembali lagi</th><th class="l">Rilis terakhir</th></tr></thead><tbody>${[...GAME].sort((a,b)=>BOBOT[status(a)[0]]-BOBOT[status(b)[0]]||!!ada(b)-!!ada(a)).map(g=>{const s=status(g),r=rilis(g)[0],x=ada(g)&&stat(g),per=v=>x.k.buka?`${fmt(v)}<small>${pct(v,x.k.buka)}% pemain</small>`:'0';
   return`<tr><td class="l w"><a class="nm" href="${url(g)}">${g.n}</a>${g.d?`<small><a href="${GH+g.d}">Rincian</a></small>`:''}</td><td class="l w">${cap(s)}<small>${esc(s[2])}</small></td>${x?`<td data-l="Pemain">${fmt(x.k.buka)}${beda(x.k.buka,x.l.buka,x.sah)}</td><td data-l="Mulai main">${per(x.k.main)}</td><td data-l="Kembali lagi">${per(x.k.kembali)}</td>`:'<td data-l="Pemain">–</td><td data-l="Mulai main">–</td><td data-l="Kembali lagi">–</td>'}<td class="l w">${r?`${esc(r.c[0].j)}<small>${rel(r.b)}, versi ${r.c[0].h}</small>`:'<small>Riwayat GitHub belum terbaca</small>'}</td></tr>`}).join('')}</tbody></table></div>`}
 function corong(g){const{k}=stat(g),B=[['Membuka game','buka','--seq-250'],['Mulai main','main','--seq-400'],['Menyelesaikan','selesai','--seq-550'],['Kembali di hari lain','kembali','--seq-700']];
   return`<div class="card"><h3>${g.n}</h3>${k.buka?`<div class="bars">${B.map(([l,f,c])=>`<div class="bar"><span>${l}</span><div class="t" style="width:${k[f]/k.buka*100}%;background:var(${c})"></div><span class="n">${fmt(k[f])} <small>${pct(k[f],k.buka)}%</small></span></div>`).join('')}</div><p class="sub" style="margin:12px 0 0">${fmt(k.baru)} dari ${fmt(k.buka)} adalah pemain baru. Total sepanjang waktu ${fmt(data.game[g.s].total)}.${k.buka<CUKUP?' Pemainnya masih sedikit, jangan simpulkan dari persennya.':''}</p>`:'<p class="empty">Belum ada pemain di rentang ini.</p>'}</div>`}
@@ -135,20 +138,23 @@ function grafik(g){const mulaiData=data.game[g.s].data_sejak?wib(data.game[g.s].
   const w=(W-L-10)/Math.max(1,n-1);H.forEach((h,i)=>{const r=R.get(h.t);s+=`<rect x="${x(i)-w/2}" y="0" width="${w}" height="${Z-B}" fill="transparent" data-tip="${esc(tgl(h.t)+': '+(h.t<mulaiData?'statistik belum dipasang':h.n+' pemain, '+h.main+' mulai main')+(r?'. Rilis: '+r.c[0].j+(r.c.length>1?' (+'+(r.c.length-1)+' lainnya)':''):''))}"/>`});
   return`<div class="card"><h3>${g.n}: pemain per hari</h3><svg viewBox="0 0 ${W} ${Z}" role="img" aria-label="Pemain ${g.n} per hari, dengan tanda pada hari rilis">${s}</svg><details><summary>Lihat sebagai tabel</summary><div class="scroll"><table><thead><tr><th class="l">Tanggal</th><th>Pemain</th><th>Mulai main</th><th class="l">Rilis</th></tr></thead><tbody>${[...H].reverse().map(h=>`<tr><td class="l">${tgl(h.t)}</td><td>${h.t<mulaiData?'–':fmt(h.n)}</td><td>${h.t<mulaiData?'–':fmt(h.main)}</td><td class="l">${R.has(h.t)?esc(R.get(h.t).c.map(c=>c.j).join('; ')):''}</td></tr>`).join('')}</tbody></table></div></details></div>`}
 const jendela=j=>j<48?j+' jam':Math.round(j/24)+' hari';
-function dampak(){const D=new Map(data.rilis.map(r=>[r.i,r])),L=GAME.filter(g=>g.s).flatMap(rilis).filter(r=>D.has(r.i)).sort((a,b)=>b.b<a.b?-1:1).slice(0,12);
+function dampak(){const D=new Map(data.rilis.map(r=>[r.i,r])),L=GAME.filter(ada).flatMap(rilis).filter(r=>D.has(r.i)).sort((a,b)=>b.b<a.b?-1:1).slice(0,12);
   if(!L.length)return'<p class="empty">Riwayat rilis dari GitHub belum terbaca. Coba lagi beberapa menit lagi.</p>';
   return`<div class="scroll"><table class="gm"><thead><tr><th class="l">Rilis</th><th>Pemain sebelum</th><th>Pemain sesudah</th><th class="l">Penilaian</th></tr></thead><tbody>${L.map(r=>{const d=D.get(r.i),a=d.sebelum.pemain,b=d.sesudah.pemain;let s,k;
     if(d.jam<24)[s,k]=[['mute','Terlalu dini'],'Belum genap sehari'];else if(!d.ada_banding)[s,k]=[['mute','Tanpa pembanding'],'Statistik belum lama dipasang'];else if(a<CUKUP||b<CUKUP&&a<CUKUP*2)[s,k]=[['mute','Data belum cukup'],'Pemainnya masih sedikit'];
     else{const c=Math.round((b-a)/a*100);[s,k]=[c>=20?['good','Naik']:c<=-20?['warn','Turun']:['mute','Kurang lebih sama'],(c>0?'+':'')+c+'% pemain']}
     return`<tr><td class="l w">${esc(r.c[0].j)}${r.c.length>1?` <span class="kc">(+${r.c.length-1} perubahan lain)</span>`:''}<small>${r.g.n}, ${tgl(r.t)}${r.k&&d.dari!=null?`. ${esc(r.kn)} dipakai ${fmt(d.pilih)} dari ${fmt(d.dari)} pemain sejak rilis`:''}</small></td><td data-l="Sebelum">${d.ada_banding?fmt(a):'–'}</td><td data-l="Sesudah">${fmt(b)}<small>dalam ${jendela(d.jam)}</small></td><td class="l w">${cap(s)}<small>${k}</small></td></tr>`}).join('')}</tbody></table></div>`}
-function gambar(){const P=GAME.filter(g=>g.s),x=data.lintas,buka=[...app.querySelectorAll('details')].map(d=>d.open);
+function daftarGalat(){const L=GAME.filter(galat).flatMap(g=>galat(g).daftar.map(x=>({...x,g:g.n}))).sort((a,b)=>b.pemain-a.pemain).slice(0,12);if(!L.length)return'<p class="empty">Tidak ada galat yang tercatat di rentang ini.</p>';
+  return`<div class="scroll"><table class="gm"><thead><tr><th class="l">Pesan</th><th>Pemain</th><th>Kejadian</th><th class="l">Terakhir</th></tr></thead><tbody>${L.map(x=>`<tr><td class="l w" style="overflow-wrap:anywhere">${esc(x.p||'?')}<small>${esc(x.g)}${x.b?', '+esc(x.b):''}</small></td><td data-l="Pemain">${fmt(x.pemain)}</td><td data-l="Kejadian">${fmt(x.n)}</td><td class="l w">${rel(x.terakhir)}</td></tr>`).join('')}</tbody></table></div>`}
+function gambar(){const P=GAME.filter(ada),x=data.lintas,buka=[...app.querySelectorAll('details')].map(d=>d.open);
   app.innerHTML=`<section class="card"><p class="inti">${inti()}</p></section>
   <section class="card"><h2>Semua game</h2><p class="sub">${hari} hari terakhir, dibandingkan dengan ${hari} hari sebelumnya.</p>${tabelGame()}</section>
   <section class="c2" aria-label="Perjalanan pemain">${P.map(corong).join('')}</section>
-  <section class="card"><h2>Pindah antar-game</h2><p class="sub" style="margin:4px 0 0">Dari Office Rush, <b>${fmt(x.ke_fc)}</b> pemain membuka Fight Club dan <b>${fmt(x.ke_rp)}</b> pemain membuka Running PNS. Fight Club mencatat <b>${fmt(x.fc_dari_or)}</b> pemain yang datang lewat Office Rush.</p></section>
+  <section class="card"><h2>Pindah antar-game</h2><p class="sub" style="margin:4px 0 0">Dari Office Rush, <b>${fmt(x.ke_fc)}</b> pemain membuka Fight Club dan <b>${fmt(x.ke_rp)}</b> pemain membuka Running PNS. Fight Club mencatat <b>${fmt(x.fc_dari_or)}</b> pemain yang datang lewat Office Rush${x.rp_dari_or==null?'':`, dan Running PNS <b>${fmt(x.rp_dari_or)}</b>`}.</p></section>
   <section class="c2" aria-label="Pemain per hari">${P.map(grafik).join('')}</section>
   <section class="card"><h2>Dampak rilis</h2><p class="sub">Jumlah pemain sesudah rilis (paling lama 7 hari) dibanding jangka waktu sama panjang sebelumnya. Naik atau turun belum tentu karena rilisnya: hari libur dan promosi juga berpengaruh.</p>${dampak()}</section>
-  <section class="card"><h2>Cara membaca</h2><ul class="cat"><li>Satu pemain adalah satu browser di satu perangkat. Orang yang bermain di HP dan laptop terhitung dua, dan perangkat Anda sendiri ikut terhitung.</li><li>Pemain yang mematikan statistik, dan permainan di dalam artifact Claude, tidak tercatat.</li><li>Persentase baru dinilai kalau pemainnya minimal ${CUKUP}.</li><li>Perlu dicek berarti pemain turun 30% atau lebih, kurang dari separuh pembuka mulai main, atau 30% lebih sambungan online gagal.</li></ul></section>`;
+  ${data.galat?`<section class="card"><h2>Galat program</h2><p class="sub">Kesalahan yang terjadi di perangkat pemain. Baru dicatat oleh Running PNS.</p>${daftarGalat()}</section>`:''}
+  <section class="card"><h2>Cara membaca</h2><ul class="cat"><li>Satu pemain adalah satu browser di satu perangkat. Orang yang bermain di HP dan laptop terhitung dua, dan perangkat Anda sendiri ikut terhitung.</li><li>Pemain yang mematikan statistik, dan permainan di dalam artifact Claude, tidak tercatat.</li><li>Persentase baru dinilai kalau pemainnya minimal ${CUKUP}.</li><li>Perlu dicek berarti pemain turun 30% atau lebih, kurang dari separuh pembuka mulai main, 30% lebih sambungan online gagal, atau galat dialami minimal 3 pemain dan 10% dari seluruh pemain.</li></ul></section>`;
   app.querySelectorAll('details').forEach((d,i)=>d.open=!!buka[i])}
 addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-r.width-8))+'px';tip.style.top=Math.max(8,e.clientY-r.height-12)+'px'});
 muat();
