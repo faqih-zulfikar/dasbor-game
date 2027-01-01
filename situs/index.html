@@ -67,7 +67,9 @@ const GAME=[
  {id:'rp',n:'Running PNS',repo:'running-pns',s:'rp'},
  {id:'oj',n:'Ojol Rush',repo:'kota-plat-merah',jalur:'ojol-rush',s:'oj'},
  {id:'km',n:'Kota Plat Merah',repo:'kota-plat-merah',kecuali:'oj',s:'km'},
- {id:'pp',n:'Pulang-Pergi PNS',repo:'pulang-pergi',s:'pp'}];
+ {id:'pp',n:'Pulang-Pergi PNS',repo:'pulang-pergi',s:'pp'},
+ {id:'ss',n:'Sangat Segera Racing',repo:'ss-racing',s:'ss'},
+ {id:'os',n:'Operasi Senja',belum:1}];/* belum = belum tayang: tampil di daftar, tanpa alamat, statistik, dan riwayat rilis */
 const CUKUP=10;/* jumlah pemain minimal supaya persentase layak dibaca */
 const RNG=[[7,'7 hari'],[28,'28 hari'],[90,'90 hari']];
 let hari=+(localStorage.getItem(KH)||28),kunci=localStorage.getItem(KUNCI)||'',data=null,git={},tmr=null,urut=0;
@@ -87,7 +89,7 @@ function login(msg){clearTimeout(tmr);urut++;$('#out').hidden=true;$('#upd').tex
 
 /* Riwayat commit publik dari GitHub, disimpan 15 menit karena GitHub membatasi 60 permintaan per jam per jaringan. */
 async function muatGit(){let s={};try{s=JSON.parse(localStorage.getItem(KG))||{}}catch{}
-  await Promise.all(GAME.map(async g=>{const c=s[g.id];if(c&&Date.now()-c.w<9e5)return;
+  await Promise.all(GAME.filter(g=>g.repo).map(async g=>{const c=s[g.id];if(c&&Date.now()-c.w<9e5)return;
     try{const r=await fetch(`${API}${g.repo}/commits?per_page=60${g.jalur?'&path='+g.jalur:''}`);if(!r.ok)throw 0;s[g.id]={w:Date.now(),c:(await r.json()).map(x=>({h:x.sha.slice(0,7),t:x.commit.committer.date,j:x.commit.message.split('\n')[0]}))}}catch{if(c)c.lama=1}}));
   try{localStorage.setItem(KG,JSON.stringify(s))}catch{}
   git={};for(const g of GAME){let c=s[g.id]&&s[g.id].c;if(!c)continue;if(g.kecuali&&s[g.kecuali]){const x=new Set(s[g.kecuali].c.map(q=>q.h));c=c.filter(q=>!x.has(q.h))}git[g.id]=c}}
@@ -95,7 +97,7 @@ async function muatGit(){let s={};try{s=JSON.parse(localStorage.getItem(KG))||{}
 function rilis(g){const m=new Map();for(const c of git[g.id]||[]){const t=wib(c.t);if(!m.has(t))m.set(t,[]);m.get(t).push(c)}
   return[...m].map(([t,c])=>{const p=c.map(x=>/^Tambah petarung (\w+)/.exec(x.j)).find(Boolean);return{i:g.id+t,g,t,c,a:c.at(-1).t,b:c[0].t,k:p?p[1].toLowerCase():null,kn:p?p[1]:null}})}
 const nyala={};
-async function cekSitus(){await Promise.all(GAME.map(async g=>{try{const s=new URL(url(g)).origin===location.origin,r=await fetch(url(g),{method:s?'HEAD':'GET',mode:s?'same-origin':'no-cors',cache:'no-store'});nyala[g.id]=s?r.ok:true}catch{nyala[g.id]=false}}))}
+async function cekSitus(){await Promise.all(GAME.filter(g=>g.repo).map(async g=>{try{const s=new URL(url(g)).origin===location.origin,r=await fetch(url(g),{method:s?'HEAD':'GET',mode:s?'same-origin':'no-cors',cache:'no-store'});nyala[g.id]=s?r.ok:true}catch{nyala[g.id]=false}}))}
 
 async function muat(){if(!kunci)return login();clearTimeout(tmr);const no=++urut;$('#upd').textContent='Memperbarui…';
   try{await Promise.all([muatGit(),cekSitus()]);
@@ -113,7 +115,7 @@ const N0={buka:0,main:0,selesai:0,kembali:0,baru:0,laga:0,gagal:0,sambung:0};
 /* pembanding hanya sah bila data sudah ada sejak awal periode sebelumnya */
 function stat(g){const x=data.game[g.s],k=x.kini||N0,l=x.lalu||N0,a0=new Date(data.sejak+'T00:00+07:00')-hari*864e5,sah=!!x.data_sejak&&new Date(x.data_sejak)<=a0+864e5;return{x,k,l,sah}}
 const IK={good:'●',warn:'▲',bad:'■',mute:'○'},BOBOT={bad:0,warn:1,good:2,mute:3};
-function status(g){if(nyala[g.id]===false)return['bad','Bermasalah','Halaman game tidak bisa dibuka'];if(!ada(g))return['mute','Belum dipantau','Statistik pemain belum dipasang'];
+function status(g){if(g.belum)return['mute','Belum tayang','Masih dikerjakan di laptop'];if(nyala[g.id]===false)return['bad','Bermasalah','Halaman game tidak bisa dibuka'];if(!ada(g))return['mute','Belum dipantau','Statistik pemain belum dipasang'];
   const{k,l,sah}=stat(g),co=k.gagal+k.sambung;if(co>=5&&k.gagal/co>=.3)return['warn','Perlu dicek',`${fmt(k.gagal)} dari ${fmt(co)} catatan sambungan online gagal`];
   const e=galat(g);if(e&&e.pemain>=3&&e.pemain>=k.buka*.1)return['warn','Perlu dicek',`${fmt(e.pemain)} dari ${fmt(k.buka)} pemain mengalami galat`];
   if(k.buka<CUKUP)return['mute','Data belum cukup',`Baru ${fmt(k.buka)} pemain, minimal ${CUKUP}`];
@@ -128,7 +130,7 @@ function inti(){const S=GAME.map(g=>({g,s:status(g)})),b=S.filter(x=>x.s[0]==='b
   if(b.length)return`Kerjakan lebih dulu: ${esc(b[0].g.n)}. ${esc(b[0].s[2])}.`;
   const p=S.filter(x=>ada(x.g)),se=p.filter(x=>x.s[0]==='good');return se.length===p.length?'Semua game yang dipantau sehat. Tidak ada yang mendesak.':se.length?`${esc(daftar(se))} sehat. Data ${esc(daftar(p.filter(x=>x.s[0]!=='good')))} belum cukup untuk dinilai.`:'Pemainnya masih terlalu sedikit untuk menilai. Perbanyak pemain dulu sebelum menyimpulkan apa pun.'}
 function tabelGame(){return`<div class="scroll"><table class="gm"><thead><tr><th class="l">Game</th><th class="l">Status</th><th>Pemain</th><th>Mulai main</th><th>Kembali lagi</th><th class="l">Rilis terakhir</th></tr></thead><tbody>${[...GAME].sort((a,b)=>BOBOT[status(a)[0]]-BOBOT[status(b)[0]]||!!ada(b)-!!ada(a)).map(g=>{const s=status(g),r=rilis(g)[0],x=ada(g)&&stat(g),per=v=>x.k.buka?`${fmt(v)}<small>${pct(v,x.k.buka)}% pemain</small>`:'0';
-  return`<tr><td class="l w"><a class="nm" href="${url(g)}">${g.n}</a>${g.d?`<small><a href="${GH+g.d}">Rincian</a></small>`:''}</td><td class="l w">${cap(s)}<small>${esc(s[2])}</small></td>${x?`<td data-l="Pemain">${fmt(x.k.buka)}${beda(x.k.buka,x.l.buka,x.sah)}</td><td data-l="Mulai main">${per(x.k.main)}</td><td data-l="Kembali lagi">${per(x.k.kembali)}</td>`:'<td data-l="Pemain">–</td><td data-l="Mulai main">–</td><td data-l="Kembali lagi">–</td>'}<td class="l w">${r?`${esc(r.c[0].j)}<small>${rel(r.b)}, versi ${r.c[0].h}</small>`:'<small>Riwayat GitHub belum terbaca</small>'}</td></tr>`}).join('')}</tbody></table></div>`}
+  return`<tr><td class="l w">${g.belum?`<span class="nm">${g.n}</span>`:`<a class="nm" href="${url(g)}">${g.n}</a>`}${g.d?`<small><a href="${GH+g.d}">Rincian</a></small>`:''}</td><td class="l w">${cap(s)}<small>${esc(s[2])}</small></td>${x?`<td data-l="Pemain">${fmt(x.k.buka)}${beda(x.k.buka,x.l.buka,x.sah)}</td><td data-l="Mulai main">${per(x.k.main)}</td><td data-l="Kembali lagi">${per(x.k.kembali)}</td>`:'<td data-l="Pemain">–</td><td data-l="Mulai main">–</td><td data-l="Kembali lagi">–</td>'}<td class="l w">${r?`${esc(r.c[0].j)}<small>${rel(r.b)}, versi ${r.c[0].h}</small>`:`<small>${g.belum?'Belum ada rilis':'Riwayat GitHub belum terbaca'}</small>`}</td></tr>`}).join('')}</tbody></table></div>`}
 function corong(g){const{k}=stat(g),B=[['Membuka game','buka','--seq-250'],['Mulai main','main','--seq-400'],['Menyelesaikan','selesai','--seq-550'],['Kembali di hari lain','kembali','--seq-700']];
   return`<div class="card"><h3>${g.n}</h3>${k.buka?`<div class="bars">${B.map(([l,f,c])=>`<div class="bar"><span>${l}</span><div class="t" style="width:${k[f]/k.buka*100}%;background:var(${c})"></div><span class="n">${fmt(k[f])} <small>${pct(k[f],k.buka)}%</small></span></div>`).join('')}</div><p class="sub" style="margin:12px 0 0">${fmt(k.baru)} dari ${fmt(k.buka)} adalah pemain baru. Total sepanjang waktu ${fmt(data.game[g.s].total)}.${k.buka<CUKUP?' Pemainnya masih sedikit, jangan simpulkan dari persennya.':''}</p>`:'<p class="empty">Belum ada pemain di rentang ini.</p>'}</div>`}
 function grafik(g){const mulaiData=data.game[g.s].data_sejak?wib(data.game[g.s].data_sejak):'9999',H=data.game[g.s].harian,R=new Map(rilis(g).map(r=>[r.t,r])),W=560,T=22,B=24,L=30,Z=190,n=H.length,mx=Math.max(4,...H.map(h=>h.n)),st=Math.ceil(mx/4),top=st*4,x=i=>L+(n<2?0:i*(W-L-10)/(n-1)),y=v=>T+(Z-T-B)*(1-v/top);let s='';
